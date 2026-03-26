@@ -1,0 +1,85 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+enum BookingStatus {
+  ACTIVE
+  CANCELLED
+
+  @@map("booking_status")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+
+  @@map("user_role")
+}
+
+model User {
+  id        Int      @id @default(autoincrement()) @db.Integer
+  email     String   @unique @db.VarChar(255)
+  name      String?  @db.VarChar(255)
+  role      UserRole @default(USER)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  bookings Booking[]
+
+  @@map("users")
+}
+
+model Event {
+  id        Int      @id @default(autoincrement()) @db.Integer
+  title     String   @db.VarChar(255)
+  date      DateTime @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  seats    Seat[]
+  bookings Booking[]
+
+  @@map("events")
+}
+
+model Seat {
+  id      Int @id @default(autoincrement()) @db.Integer
+  number  Int @db.Integer
+  eventId Int @map("event_id") @db.Integer
+
+  event    Event     @relation(fields: [eventId], references: [id])
+  bookings Booking[]
+
+  @@unique([number, eventId])
+  @@map("seats")
+}
+
+model Booking {
+  id Int @id @default(autoincrement()) @db.Integer
+
+  userId  Int @map("user_id") @db.Integer
+  eventId Int @map("event_id") @db.Integer
+  seatId  Int @map("seat_id") @db.Integer
+
+  status BookingStatus @default(ACTIVE)
+
+  user  User  @relation(fields: [userId], references: [id])
+  event Event @relation(fields: [eventId], references: [id])
+  seat  Seat  @relation(fields: [seatId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([seatId])
+  @@index([userId])
+  @@index([eventId])
+  @@map("bookings")
+}
